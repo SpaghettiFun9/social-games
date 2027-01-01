@@ -1,0 +1,12 @@
+{
+  "name": "ringleader",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "One phone runs the whole party: 30 offline games in a web app with no build step and no dependencies.",
+  "scripts": {
+    "start": "node tools/serve.mjs",
+    "test": "node --test",
+    "build": "node tools/build-sw.mjs"
+  }
+}

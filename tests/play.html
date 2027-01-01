@@ -1,0 +1,40 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Ringleader test bot</title>
+<style>body { font: 15px/1.5 "Avenir Next", system-ui, sans-serif; display: flex; gap: 24px; margin: 16px; } iframe { width: 414px; height: 896px; border: 1px solid #999; flex: none; } pre { white-space: pre-wrap; }</style>
+<iframe id="phone" title="The app"></iframe>
+<div><button id="go">Play every game</button><pre id="log"></pre></div>
+<script type="module">
+  import { playOne, withOwnStorage } from './bot.js';
+  import { META } from '../js/games/meta.js';
+  const log = document.getElementById('log');
+  window.bot = { playOne, withOwnStorage, META, frame: document.getElementById('phone') };
+  // Plays each game at several group sizes, twice each, and lists anything that went wrong.
+  window.bot.trial = async (ids, sizes, seeds, opt = {}) => {
+    const out = [];
+    for (const id of ids) {
+      const g = META.find((x) => x.id === id);
+      const row = { id, runs: 0, steps: 0, slowest: 0, screens: new Set(), bad: [], errors: new Map(), spills: new Set() };
+      for (const size of sizes) for (const seed of seeds) {
+        const n = Math.max(g.min, Math.min(g.max, size));
+        const t = Date.now();
+        const r = await Promise.race([playOne(window.bot.frame, id, n, seed, { trace: true, ...opt }), new Promise((ok) => setTimeout(() => ok({ stuck: true, errors: [], spills: [], screens: '' }), 20000))]);
+        row.runs++; row.steps += r.steps || 0; row.slowest = Math.max(row.slowest, Date.now() - t);
+        r.screens.split(' ').forEach((s) => s && row.screens.add(s));
+        r.spills.forEach((s) => row.spills.add(s));
+        r.errors.forEach((e) => row.errors.set(e.slice(0, 300), `${n} players, seed ${seed}`));
+        if (r.stuck || !r.done || !r.home) row.bad.push({ n, seed, stuck: r.stuck, steps: r.steps, last: (r.path || []).slice(-6) });
+      }
+      out.push({ ...row, screens: [...row.screens].join(' '), errors: [...row.errors].slice(0, 4), spills: [...row.spills].slice(0, 12), bad: row.bad.slice(0, 3) });
+    }
+    return out;
+  };
+  document.getElementById('go').onclick = () => withOwnStorage(async () => {
+    log.textContent = '';
+    for (const g of META) {
+      const [r] = await window.bot.trial([g.id], [g.min, 8, 20], [1, 2], { options: 'random', notch: true });
+      log.textContent += `${r.bad.length || r.errors.length || r.spills.length ? 'LOOK' : 'ok  '} ${g.id}: ${r.runs} games, ${r.steps} taps ${JSON.stringify([...r.bad, ...r.errors, ...r.spills]).slice(0, 400)}\n`;
+    }
+    log.textContent += 'Finished.';
+  });
+</script>

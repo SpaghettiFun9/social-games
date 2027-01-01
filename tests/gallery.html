@@ -1,0 +1,51 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Ringleader gallery</title>
+<style>body { margin: 0; background: #777; font: 600 20px/1 system-ui; } #wall { display: flex; flex-wrap: wrap; gap: 12px; padding: 12px; } figure { margin: 0; } figcaption { padding: 4px 0 6px; color: #fff; } iframe { width: 414px; height: 896px; border: 0; background: #fff; display: block; }</style>
+<div id="wall"></div>
+<script type="module">
+  // Puts real screens side by side at iPhone XR size. Each item: { id, n, at: 'screen name', options, seed, hold: true to hold the peek button, visit, also(doc) }
+  import { playOne, open } from './bot.js';
+  const wall = document.getElementById('wall');
+  window.gallery = async (items) => {
+    wall.replaceChildren();
+    const notes = [];
+    for (const it of items) {
+      const frame = document.createElement('iframe');
+      const fig = document.createElement('figure');
+      const cap = document.createElement('figcaption');
+      cap.textContent = `${it.id} ${it.at}`;
+      fig.append(cap, frame);
+      wall.append(fig);
+      const r = await playOne(frame, it.id, it.n || 6, it.seed || 3, { options: it.options || 'default', adult: !!it.adult, limit: 3000, until: (at, visits, doc) => at === it.at && visits >= (it.visit || 1) && (!it.when || it.when(doc)) });
+      if (!r.app) { notes.push(`${it.id} never reached ${it.at}`); continue; }
+      const { win, doc, run } = r.app;
+      if (it.hold) { const pad = doc.querySelector('.pad'); const b = pad?.getBoundingClientRect(); pad?.dispatchEvent(new win.PointerEvent('pointerdown', { bubbles: true, pointerId: 1, isPrimary: true, clientX: b.x + 9, clientY: b.y + 9 })); await run(50); }
+      if (it.also) { await it.also(doc, win, run); }
+      if (it.wait) await run(it.wait);
+    }
+    return notes;
+  };
+  // Menu pages: [{ name, names: 6, go(doc, run, app) }]
+  window.pages = async (items) => {
+    wall.replaceChildren();
+    for (const it of items) {
+      const frame = document.createElement('iframe');
+      const fig = document.createElement('figure');
+      const cap = document.createElement('figcaption');
+      cap.textContent = it.name;
+      fig.append(cap, frame);
+      wall.append(fig);
+      const people = ['Ann', 'Ben', 'Christopher', 'Dee', 'Maximiliana-Sofia', 'Femi', 'Gus', 'Hana', 'Ivy', 'Jo', 'Kwame', 'Lily-Rose'].slice(0, it.names ?? 6);
+      let app = await open(frame);
+      app.store.drop('session');
+      app.store.drop('background');
+      app.roster.forgetPeople();
+      people.forEach((x) => app.roster.addPeople(x));
+      app = await open(frame);
+      await app.run(50);
+      await it.go?.(app.doc, app.run, app);
+      await app.run(200);
+    }
+  };
+</script>
