@@ -21,7 +21,7 @@ To make your own word packs with the AI, go to Word packs and download it on Wi-
 
 There is also a toolbox: finger picker, spinner, name picker, team maker, dice, timer and scorekeeper.
 
-Everything is family friendly until someone switches on 18+ cards in Settings.
+Everything is family friendly until someone turns on 18+ cards, in Settings or on a game's setup screen. The app asks before it adds them.
 
 ## Changing it
 
